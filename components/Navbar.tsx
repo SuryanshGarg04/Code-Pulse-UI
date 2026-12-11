@@ -8,12 +8,13 @@ import {
   GitBranch,
   Github,
   LayoutDashboard,
+  LogOut,
   PlugZap,
   RotateCcw,
   Settings2,
   X,
 } from 'lucide-react';
-import { getOAuthUrl } from '@/lib/api';
+import { fetchGithubProfile, getOAuthUrl } from '@/lib/api';
 import { resetDemoState } from '@/lib/demo-data';
 import {
   clearLiveSession,
@@ -41,6 +42,13 @@ export function Navbar() {
       const current = getSession();
       setSession(current);
       setOriginInput(current.apiBaseUrl);
+      if (current.mode === 'live' && current.accessToken && !current.profile) {
+        void fetchGithubProfile()
+          .then((profile) => {
+            saveSession({ ...current, profile });
+          })
+          .catch(() => {});
+      }
     };
     sync();
     window.addEventListener('codepulse-session-change', sync);
@@ -142,10 +150,41 @@ export function Navbar() {
             </button>
 
             {session.client?.githubUsername ? (
-              <Link href="/dashboard" className="btn btn-ghost btn-sm">
-                <Github size={15} />
-                <span>@{session.client.githubUsername}</span>
-              </Link>
+              <div className="row-wrap" style={{ gap: 6 }}>
+                <Link
+                  href="/dashboard"
+                  className="btn btn-secondary btn-sm"
+                  style={{ gap: 8 }}
+                >
+                  {session.profile?.avatarUrl ? (
+                    <img
+                      src={session.profile.avatarUrl}
+                      alt={session.client.githubUsername}
+                      width={18}
+                      height={18}
+                      style={{ borderRadius: '50%' }}
+                    />
+                  ) : (
+                    <Github size={15} />
+                  )}
+                  <span>
+                    {session.profile?.name || `@${session.client.githubUsername}`}
+                  </span>
+                </Link>
+                {session.mode === 'live' ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    title="Sign out"
+                    onClick={() => {
+                      const next = clearLiveSession(session.apiBaseUrl);
+                      setSession(next);
+                    }}
+                  >
+                    <LogOut size={14} />
+                  </button>
+                ) : null}
+              </div>
             ) : (
               <button
                 type="button"
