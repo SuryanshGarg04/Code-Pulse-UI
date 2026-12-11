@@ -73,9 +73,9 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
           saveSession({
             mode: 'live',
             apiBaseUrl: data.origin,
-            accessToken: session.accessToken,
-            client: session.client,
-            profile: session.profile,
+            accessToken: session.mode === 'live' ? session.accessToken : undefined,
+            client: session.mode === 'live' && session.accessToken ? session.client : undefined,
+            profile: session.mode === 'live' && session.accessToken ? session.profile : undefined,
           });
           return;
         }

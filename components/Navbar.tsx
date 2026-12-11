@@ -149,7 +149,8 @@ export function Navbar() {
               )}
             </button>
 
-            {session.client?.githubUsername ? (
+            {session.client?.githubUsername &&
+            (session.mode === 'demo' || Boolean(session.accessToken)) ? (
               <div className="row-wrap" style={{ gap: 6 }}>
                 <Link
                   href="/dashboard"
