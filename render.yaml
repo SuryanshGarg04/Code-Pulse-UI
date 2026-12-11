@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: code-pulse-ui
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CODEPULSE_API_ORIGIN
+        sync: false
+      - key: NEXT_PUBLIC_CODEPULSE_API_ORIGIN
+        sync: false
