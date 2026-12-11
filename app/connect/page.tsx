@@ -365,7 +365,7 @@ function ConnectForm() {
           <button type="submit" className="btn btn-primary" disabled={submitting}>
             {submitting ? (
               <>
-                <Loader2 size={16} />
+                <Loader2 size={16} className="spin" />
                 Registering Webhook &amp; Indexing...
               </>
             ) : (
