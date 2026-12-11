@@ -124,10 +124,20 @@ function ConnectForm() {
     }
 
     setSubmitting(true);
+    const [owner = '', repo = ''] = workspace.trim().split('/');
+    const branchName = branch.trim();
+
+    const pollInterval = setInterval(() => {
+      if (!owner || !repo || !branchName) return;
+      void fetchIndexStatus(owner, repo, branchName)
+        .then((st) => setCurrentStatus(st))
+        .catch(() => {});
+    }, 3000);
+
     try {
       const res = await connectWorkspaceBranch({
         workspace: workspace.trim(),
-        branch: branch.trim(),
+        branch: branchName,
         webhookUrl: webhookUrl.trim() || undefined,
       });
       setResult(res);
@@ -144,10 +154,19 @@ function ConnectForm() {
         lastIndexedAt: new Date().toISOString(),
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to connect repository branch.',
-      );
+      const latest = await fetchIndexStatus(owner, repo, branchName).catch(() => null);
+      if (latest && (latest.status === 'indexing' || latest.status === 'ready' || latest.status === 'partial')) {
+        setCurrentStatus(latest);
+        setError(
+          `Indexing is ${latest.status} in the background. You can wait here or open Branch Runs.`,
+        );
+      } else {
+        setError(
+          err instanceof Error ? err.message : 'Failed to connect repository branch.',
+        );
+      }
     } finally {
+      clearInterval(pollInterval);
       setSubmitting(false);
     }
   }
