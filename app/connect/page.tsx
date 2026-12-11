@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -28,6 +28,7 @@ import type {
 } from '@/lib/types';
 
 function ConnectForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialWorkspace = searchParams.get('workspace') || '';
   const initialBranch = searchParams.get('branch') || '';
@@ -153,18 +154,21 @@ function ConnectForm() {
         webhookUrl: res.webhookUrl,
         lastIndexedAt: new Date().toISOString(),
       });
+      router.push('/dashboard');
     } catch (err) {
       const latest = await fetchIndexStatus(owner, repo, branchName).catch(() => null);
-      if (latest && (latest.status === 'indexing' || latest.status === 'ready' || latest.status === 'partial')) {
+      if (latest && (latest.status === 'ready' || latest.status === 'partial')) {
         setCurrentStatus(latest);
-        setError(
-          `Indexing is ${latest.status} in the background. You can wait here or open Branch Runs.`,
-        );
-      } else {
-        setError(
-          err instanceof Error ? err.message : 'Failed to connect repository branch.',
-        );
+        router.push('/dashboard');
+        return;
       }
+      if (latest && latest.status === 'indexing') {
+        setCurrentStatus(latest);
+        return;
+      }
+      setError(
+        err instanceof Error ? err.message : 'Failed to connect repository branch.',
+      );
     } finally {
       clearInterval(pollInterval);
       setSubmitting(false);
