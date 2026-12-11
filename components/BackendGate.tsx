@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Loader2, PlugZap, RefreshCw, Server } from 'lucide-react';
-import { enterDemoMode, getSession } from '@/lib/session';
+import { enterDemoMode, getSession, saveSession } from '@/lib/session';
 
 interface HealthResponse {
   ready: boolean;
+  configured?: boolean;
   status?: number;
   latencyMs?: number;
   origin?: string;
@@ -60,6 +61,26 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
     setOrigin(session.apiBaseUrl);
 
     if (session.mode === 'demo') {
+      const hasSaved =
+        typeof window !== 'undefined' &&
+        Boolean(window.localStorage.getItem('codepulse_session_v1'));
+
+      if (!hasSaved) {
+        try {
+          const res = await fetch('/api/health', { cache: 'no-store' });
+          const data = (await res.json()) as HealthResponse;
+          if (data.configured && data.origin) {
+            saveSession({
+              mode: 'live',
+              apiBaseUrl: data.origin,
+            });
+            return;
+          }
+        } catch {
+          // stay in demo mode
+        }
+      }
+
       setReady(true);
       setChecking(false);
       return;

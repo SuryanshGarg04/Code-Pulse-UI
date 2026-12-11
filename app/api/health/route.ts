@@ -25,6 +25,10 @@ function resolveOrigin(req: NextRequest): string {
 
 export async function GET(req: NextRequest) {
   const origin = resolveOrigin(req);
+  const configured = Boolean(
+    process.env.CODEPULSE_API_ORIGIN?.trim() ||
+      process.env.NEXT_PUBLIC_CODEPULSE_API_ORIGIN?.trim(),
+  );
   const startedAt = Date.now();
 
   try {
@@ -40,6 +44,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         ready,
+        configured,
         status: upstream.status,
         latencyMs,
         origin,
@@ -54,6 +59,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         ready: false,
+        configured,
         status: 503,
         latencyMs,
         origin,
