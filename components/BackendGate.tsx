@@ -57,30 +57,37 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
     }
 
     const session = getSession();
+    const isRemoteHost =
+      typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1';
+
+    if (
+      session.mode === 'demo' ||
+      (isRemoteHost && session.apiBaseUrl.includes('localhost'))
+    ) {
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        const data = (await res.json()) as HealthResponse;
+        if (data.configured && data.origin && !data.origin.includes('localhost')) {
+          saveSession({
+            mode: 'live',
+            apiBaseUrl: data.origin,
+            accessToken: session.accessToken,
+            client: session.client,
+            profile: session.profile,
+          });
+          return;
+        }
+      } catch {
+        // fall through
+      }
+    }
+
     setMode(session.mode);
     setOrigin(session.apiBaseUrl);
 
     if (session.mode === 'demo') {
-      const hasSaved =
-        typeof window !== 'undefined' &&
-        Boolean(window.localStorage.getItem('codepulse_session_v1'));
-
-      if (!hasSaved) {
-        try {
-          const res = await fetch('/api/health', { cache: 'no-store' });
-          const data = (await res.json()) as HealthResponse;
-          if (data.configured && data.origin) {
-            saveSession({
-              mode: 'live',
-              apiBaseUrl: data.origin,
-            });
-            return;
-          }
-        } catch {
-          // stay in demo mode
-        }
-      }
-
       setReady(true);
       setChecking(false);
       return;

@@ -158,10 +158,56 @@ function ConnectForm() {
         <div>
           <h1 className="page-title">Connect Repository Branch</h1>
           <p className="page-desc">
-            Step 1: Register GitHub push webhook (requires repo admin) · Step 2: Full RAG
-            chunk &amp; embedding index.
+            3-stage onboarding: select workspace, register push webhook, and build RAG vector index.
           </p>
         </div>
+      </div>
+
+      {/* 3-Stage Onboarding Stepper */}
+      <div className="grid-3" style={{ gap: 10 }}>
+        {[
+          {
+            step: '01',
+            title: 'Select Workspace',
+            done: Boolean(workspace.includes('/') && branch.trim()),
+            active: !submitting && !result,
+          },
+          {
+            step: '02',
+            title: 'Register Webhook',
+            done: Boolean(result?.webhookId),
+            active: submitting,
+          },
+          {
+            step: '03',
+            title: 'Full RAG Index',
+            done: Boolean(result && (result.indexStatus === 'ready' || result.indexStatus === 'partial')),
+            active: submitting,
+          },
+        ].map((st) => (
+          <div
+            key={st.step}
+            className="card"
+            style={{
+              padding: '12px 14px',
+              borderColor: st.done
+                ? 'rgba(34, 197, 94, 0.45)'
+                : st.active
+                  ? 'var(--accent)'
+                  : 'var(--border)',
+            }}
+          >
+            <div className="row-between" style={{ marginBottom: 2 }}>
+              <span className="mono" style={{ fontSize: 11, color: 'var(--text-dim)' }}>
+                STAGE {st.step}
+              </span>
+              <Badge tone={st.done ? 'good' : st.active ? 'info' : 'neutral'}>
+                {st.done ? 'Done' : st.active ? 'Active' : 'Pending'}
+              </Badge>
+            </div>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>{st.title}</div>
+          </div>
+        ))}
       </div>
 
       <form onSubmit={handleSubmit} className="card stack-md">
